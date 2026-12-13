@@ -88,3 +88,68 @@ fn invalid_input_returns_diagnostics() {
     )
     .is_err());
 }
+
+#[test]
+fn emits_write_str_wildcards_and_local_helpers_conservatively() {
+    let expanded = expand(
+        TokenStream::new(),
+        quote! {
+            enum Errors {
+                #[baxe(status = StatusCode::NOT_FOUND, tag = "u", code = 404, message = "Plain {{text}}")]
+                Unit,
+                #[baxe(status = StatusCode::BAD_REQUEST, tag = "a", code = 400, message = "Bad {0}: {1:?}")]
+                A(String, Vec<usize>),
+                #[baxe(status = StatusCode::BAD_REQUEST, tag = "b", code = 401, message = "Other {0}: {1:?}")]
+                B(String, Vec<usize>),
+                #[baxe(status = StatusCode::BAD_REQUEST, tag = "c", code = 402, message = "Unique {0}")]
+                SingleUse(String),
+                #[baxe(status = StatusCode::BAD_REQUEST, tag = "d", code = format!("{arg0}").parse::<u16>().unwrap(), message = "{0:04}")]
+                Complex(u16),
+            }
+        },
+    )
+    .unwrap()
+    .to_string();
+
+    assert!(expanded.contains("f . write_str (\"Plain {text}\")"));
+    assert!(expanded.contains("fn __baxe_fmt_dq"));
+    assert!(!expanded.contains("fn __baxe_fmt_d ("));
+    assert!(expanded.contains("Self :: A (..) => StatusCode :: BAD_REQUEST"));
+    assert!(expanded.contains("Self :: Complex (arg0) => format !"));
+    assert!(expanded.contains("< BaxeError as axum :: response :: IntoResponse > :: into_response"));
+}
+
+#[test]
+fn falls_back_to_write_for_unused_or_out_of_bounds_format_args() {
+    let unused = expand(
+        TokenStream::new(),
+        quote! {
+            enum Errors {
+                #[baxe(status = StatusCode::BAD_REQUEST, tag = "a", code = 1, message = "No placeholder")]
+                A(String),
+                #[baxe(status = StatusCode::BAD_REQUEST, tag = "b", code = 2, message = "No placeholder")]
+                B(String),
+            }
+        },
+    )
+    .unwrap()
+    .to_string();
+    assert!(!unused.contains("write_str"));
+    assert!(unused.contains("write !"));
+
+    let oob = expand(
+        TokenStream::new(),
+        quote! {
+            enum Errors {
+                #[baxe(status = StatusCode::BAD_REQUEST, tag = "a", code = 1, message = "Bad {2}")]
+                A(String),
+                #[baxe(status = StatusCode::BAD_REQUEST, tag = "b", code = 2, message = "Bad {2}")]
+                B(String),
+            }
+        },
+    )
+    .unwrap()
+    .to_string();
+    assert!(!oob.contains("fn __baxe_fmt_"));
+    assert!(oob.contains("write !"));
+}
