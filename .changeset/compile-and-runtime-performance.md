@@ -1,6 +1,6 @@
 ---
-baxe: patch
-baxe-derive: patch
+baxe: minor
+baxe-derive: minor
 ---
 
 Improve compile-time and runtime performance of generated errors and trim core dependencies.
