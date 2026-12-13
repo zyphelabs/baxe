@@ -9,7 +9,7 @@ pub use traits::BackendError;
 #[test]
 fn test_macro_generated_enum() {
     use baxe_derive::error;
-    use axum::{http::StatusCode, response::IntoResponse, Json};
+    use axum::{http::StatusCode, response::IntoResponse};
     use traits::BackendError;
     use serde::Serialize;
 

@@ -48,13 +48,42 @@ macro_rules! baxe_error {
         }
 
         impl BaxeError {
-            pub fn new(status_code: axum::http::StatusCode, message: Option<String>, code: u16, error_tag: String) -> Self {
-                use std::str::FromStr;
+            pub fn new(
+                status_code: axum::http::StatusCode,
+                message: Option<String>,
+                code: u16,
+                error_tag: String,
+            ) -> Self {
+                struct __BaxeTagTarget<T>(std::marker::PhantomData<T>);
+
+                #[allow(dead_code)]
+                trait __BaxeTagFromString<T> {
+                    fn __baxe_convert(&self, tag: String) -> T;
+                }
+
+                #[allow(dead_code)]
+                impl<T: std::str::FromStr + Default> __BaxeTagFromString<T> for __BaxeTagTarget<T> {
+                    #[inline]
+                    fn __baxe_convert(&self, tag: String) -> T {
+                        T::from_str(&tag).unwrap_or_default()
+                    }
+                }
+
+                #[allow(dead_code)]
+                impl __BaxeTagTarget<String> {
+                    #[inline]
+                    fn __baxe_convert(&self, tag: String) -> String {
+                        tag
+                    }
+                }
+
+                let error_tag =
+                    __BaxeTagTarget::<$error_tag_ty>(std::marker::PhantomData).__baxe_convert(error_tag);
                 Self {
                     status_code,
                     message,
                     code,
-                    error_tag: <$error_tag_ty>::from_str(&error_tag).unwrap_or_default()
+                    error_tag,
                 }
             }
         }

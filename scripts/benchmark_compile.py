@@ -24,7 +24,7 @@ def fixture(count):
         for i in range(count)
     )
     return (
-        "#![allow(unused_variables, dead_code)]\n"
+        "#![allow(unused_variables, dead_code, unused_imports)]\n"
         "use baxe::{baxe_error, error, BackendError};\n"
         "use axum::{http::StatusCode, response::IntoResponse, Json};\n"
         "baxe_error!(String,);\n"
@@ -63,9 +63,10 @@ def main():
                 '[package]\nname = "baxe-expansion-probe"\nversion = "0.0.0"\nedition = "2021"\n'
                 '[dependencies]\n'
                 f'baxe = {{ path = {dependency} }}\n'
-                'axum = ">=0.7.0"\nserde = { version = "1", features = ["derive"] }\n'
+                'axum = { version = ">=0.7.0", default-features = false, features = ["json"] }\n'
+                'serde = { version = "1", features = ["derive"] }\n'
             )
-            shutil.copyfile(current / "Cargo.lock", directory / "Cargo.lock")
+            shutil.copyfile(repository / "Cargo.lock", directory / "Cargo.lock")
             environment = dict(
                 os.environ, CARGO_INCREMENTAL="0", CARGO_TARGET_DIR=str(directory / "target"),
                 RUSTC_WRAPPER="", RUSTC_WORKSPACE_WRAPPER="",
