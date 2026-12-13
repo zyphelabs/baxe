@@ -1,6 +1,6 @@
 ---
-baxe: minor
-baxe-derive: minor
+baxe: major
+baxe-derive: major
 ---
 
 Improve compile-time and runtime performance of generated errors and trim core dependencies.
