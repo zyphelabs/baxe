@@ -12,11 +12,29 @@ to this repository (repository settings or organization settings with repository
 
 - Variable `ZYPHE_RELEASE_BOT_APP_ID`.
 - Secret `ZYPHE_RELEASE_BOT_APP_PRIVATE_KEY`.
-- Secret `CRATES_TOKEN`, authorized to publish both crates on crates.io.
 
 Use the App token for release PRs so their CI checks are triggered. No credentials
 are needed for local release preparation or the ordinary PR checks. The
 `ci` job matches the required `ci` status check on `main`.
+
+## Trusted Publishing on crates.io
+
+Create a GitHub environment named `release` that accepts deployments only from
+the `main` branch. In the crates.io settings for both `baxe-derive` and `baxe`, add a
+[GitHub Actions trusted publisher](https://crates.io/docs/trusted-publishing)
+with these exact values.
+
+| Setting | Value |
+| --- | --- |
+| Repository owner | `zyphelabs` |
+| Repository name | `baxe` |
+| Workflow filename | `publish.yml` |
+| Environment | `release` |
+
+The publish job exchanges its GitHub OIDC identity for a temporary crates.io
+token. Only that job gets `id-token: write`. The tests run first with read
+access, and a separate job creates the GitHub release after publication.
+The release bot still opens PRs. It needs no crates.io credentials.
 
 ## Normal flow
 
